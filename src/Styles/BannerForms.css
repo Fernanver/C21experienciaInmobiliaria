@@ -1,0 +1,25 @@
+/* Usa los colores --primario y --acento definidos en Formulario.css */
+.cabecera { max-width: 1140px; margin: 0 auto; padding: 56px 16px; display: grid; gap: 24px; text-align: center; animation: banner-subir .6s ease both; }
+.cabecera h1 { font-size: clamp(32px, 5vw, 48px); font-weight: 800; color: var(--primario); }
+.cabecera p { max-width: 820px; justify-self: center; font-size: 18px; line-height: 1.8; color: #5f6b7a; }
+.banner { display: flex; align-items: flex-end; min-height: 360px; margin-top: 16px; border-radius: 24px; overflow: hidden; background: linear-gradient(120deg, #234a7a, var(--primario) 65%); }
+.banner img { width: 40%; height: 360px; object-fit: cover; object-position: top; }
+.lema { flex: 1; align-self: center; display: grid; justify-items: center; gap: 8px; padding: 32px 16px; font-style: italic; text-transform: uppercase; font-weight: 800; font-size: clamp(24px, 4.5vw, 56px); line-height: 1.1; }
+.lema span { color: #fff; font-size: .6em; }
+.lema strong, .lema b { padding: 4px 24px; transform: skew(-6deg) rotate(-3deg); animation: banner-entrar .7s .3s ease both; }
+.lema strong { background: var(--acento); color: #fff; }
+.lema b { background: #fff; color: var(--primario); animation-delay: .5s; }
+@keyframes banner-entrar { from { opacity: 0; translate: 40px 0; } }
+@keyframes banner-subir { from { opacity: 0; transform: translateY(20px); } }
+
+.cabecera h1, .cabecera p { margin: 0; }
+.cabecera *, .cabecera { box-sizing: border-box; }
+
+@media (max-width: 820px) {
+  .banner { flex-direction: column; justify-content: center; align-items: center; min-height: 240px; }
+  .banner img { width: 100%; height: 280px; }
+  .lema { flex: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cabecera, .cabecera * { animation: none !important; }
+}
