@@ -2,10 +2,19 @@ import { useState } from 'react'
 import Banner from '../components/BannerForms.jsx'
 import FormField from '../components/FormField.jsx'
 import HeaderForm from '../components/HeaderForm.jsx'
+import { supabase } from '../lib/supabaseClient.js'
 import '../Styles/Formulario.css'
 
-const INICIAL = { nombre: '', telefono: '', correo: '', experiencia: '', mensaje: '' }
-const OBLIGATORIOS = ['nombre', 'telefono', 'correo', 'experiencia']
+const INICIAL = { nombre: '', correo: '', telefono: '', fecha_nacimiento: '', mensaje: '' }
+const OBLIGATORIOS = ['nombre', 'correo', 'telefono', 'fecha_nacimiento', 'mensaje']
+
+// Fecha límite para tener 18 años cumplidos (formato AAAA-MM-DD)
+const hoy = new Date()
+const FECHA_MAXIMA = [
+  hoy.getFullYear() - 18,
+  String(hoy.getMonth() + 1).padStart(2, '0'),
+  String(hoy.getDate()).padStart(2, '0'),
+].join('-')
 
 function validar(campo, valor) {
   const v = valor.trim()
@@ -13,6 +22,8 @@ function validar(campo, valor) {
   if (campo === 'nombre' && v.length < 3) return 'Escribe tu nombre completo'
   if (campo === 'telefono' && !/^9\d{8}$/.test(v)) return 'Son 9 dígitos y empieza con 9'
   if (campo === 'correo' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return 'Revisa tu correo'
+  if (campo === 'fecha_nacimiento' && v < '1900-01-01') return 'Revisa la fecha'
+  if (campo === 'fecha_nacimiento' && v > FECHA_MAXIMA) return 'Debes ser mayor de 18 años'
   return ''
 }
 
@@ -20,6 +31,7 @@ export default function Formulario() {
   const [datos, setDatos] = useState(INICIAL)
   const [tocados, setTocados] = useState({})
   const [estado, setEstado] = useState('editando') // editando | enviando | enviado
+  const [errorEnvio, setErrorEnvio] = useState('')
 
   const validos = OBLIGATORIOS.filter((c) => !validar(c, datos[c])).length
   const progreso = Math.round((validos / OBLIGATORIOS.length) * 100)
@@ -36,7 +48,7 @@ export default function Formulario() {
     setTocados((t) => ({ ...t, [name]: true }))
   }
 
-  function onSubmit(e) {
+  async function onSubmit(e) {
     e.preventDefault()
     if (validos < OBLIGATORIOS.length) {
       setTocados(Object.fromEntries(OBLIGATORIOS.map((c) => [c, true])))
@@ -45,13 +57,30 @@ export default function Formulario() {
       return
     }
     setEstado('enviando')
-    // Envío simulado: aquí irá la llamada a tu backend o servicio.
-    setTimeout(() => setEstado('enviado'), 1200)
+    setErrorEnvio('')
+
+    const { error } = await supabase.from('postulaciones').insert({
+      nombre: datos.nombre.trim(),
+      telefono: datos.telefono,
+      correo: datos.correo.trim(),
+      fecha_nacimiento: datos.fecha_nacimiento,
+      mensaje: datos.mensaje.trim(),
+    })
+
+    if (error) {
+      console.error(error)
+      setErrorEnvio('No se pudo enviar. Inténtalo otra vez.')
+      setEstado('editando')
+      return
+    }
+
+    setEstado('enviado')
   }
 
   function reiniciar() {
     setDatos(INICIAL)
     setTocados({})
+    setErrorEnvio('')
     setEstado('editando')
   }
 
@@ -86,7 +115,7 @@ export default function Formulario() {
               <div className="exito" role="status">
                 <div className="circulo">✓</div>
                 <h2>¡Listo, {datos.nombre.trim().split(' ')[0]}!</h2>
-                <p>Esto es una prueba: tus datos todavía no se envían a ningún lado.</p>
+                <p>Recibimos tu postulación. Pronto te contactaremos.</p>
                 <button type="button" onClick={reiniciar}>Llenar otro</button>
               </div>
             ) : (
@@ -99,17 +128,13 @@ export default function Formulario() {
                   <div style={{ width: `${progreso}%` }} />
                 </div>
 
-                <FormField label="Nombre completo" autoComplete="name" {...campo('nombre')} />
-                <FormField label="Celular" type="tel" inputMode="numeric" autoComplete="tel" {...campo('telefono')} />
-                <FormField label="Correo" type="email" autoComplete="email" {...campo('correo')} />
-                <FormField label="Experiencia en ventas" as="select" {...campo('experiencia')}>
-                  <option value="" disabled hidden></option>
-                  <option>Sin experiencia</option>
-                  <option>Menos de 1 año</option>
-                  <option>De 1 a 3 años</option>
-                  <option>Más de 3 años</option>
-                </FormField>
-                <FormField label="¿Por qué quieres unirte? (opcional)" as="textarea" rows="3" maxLength="300" {...campo('mensaje')} />
+                <FormField label="Nombre y apellidos" autoComplete="name" maxLength="100" {...campo('nombre')} />
+                <FormField label="Correo electrónico" type="email" autoComplete="email" {...campo('correo')} />
+                <FormField label="Número de contacto" type="tel" inputMode="numeric" autoComplete="tel" {...campo('telefono')} />
+                <FormField label="Fecha de nacimiento" type="date" autoComplete="bday" min="1900-01-01" max={FECHA_MAXIMA} {...campo('fecha_nacimiento')} />
+                <FormField label="Cuéntanos más de ti (dónde vives, etc.)" as="textarea" rows="4" maxLength="300" {...campo('mensaje')} />
+
+                {errorEnvio && <p role="alert">{errorEnvio}</p>}
 
                 <button type="submit" disabled={estado === 'enviando'}>
                   {estado === 'enviando' ? <span className="spinner" aria-label="Enviando" /> : 'Quiero ser asesor'}

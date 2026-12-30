@@ -76,3 +76,14 @@ body { margin: 0; }
 @media (prefers-reduced-motion: reduce) {
   .pagina * { animation: none !important; transition: none !important; }
 }
+.tarjeta :has(> input[type='date']) > label {
+  top: 6px;
+  translate: none;
+  transform: none;
+  font-size: 12px;
+}
+
+.tarjeta input[type='date'] {
+  padding-top: 22px;
+  padding-bottom: 6px;
+}
